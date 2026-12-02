@@ -3,9 +3,44 @@ package once
 
 import (
 	"sync"
+	"sync/atomic"
 )
 
-// Once is a wrapper around an initialization function, ensuring it happens only once, even in a concurrent environment.
+// LazyNew asynchronously initializes and caches a value on its first Do call.
+type LazyNew[T any] struct {
+	init func() T
+	none T
+	done atomic.Bool
+	once sync.Once
+	inst T
+}
+
+// Do starts initialization once without waiting for it, returning the default value until initialization completes and
+// the cached result afterwards.
+func (l *LazyNew[T]) Do() T {
+	l.once.Do(func() {
+		go func() {
+			l.inst = l.init()
+			l.init = nil
+			l.done.Store(true)
+		}()
+	})
+	if l.done.Load() {
+		return l.inst
+	}
+	return l.none
+}
+
+// NewLazyNew creates a lazy initializer that returns d while f runs.
+func NewLazyNew[T any](d T, f func() T) *LazyNew[T] {
+	return &LazyNew[T]{
+		init: f,
+		none: d,
+	}
+}
+
+// OnceNew is a wrapper around an initialization function, ensuring it happens only once, even in a concurrent
+// environment.
 type OnceNew[T any] struct {
 	// The initialization function to create the object of type T.
 	init func() T
@@ -19,6 +54,7 @@ type OnceNew[T any] struct {
 func (s *OnceNew[T]) Do() T {
 	s.once.Do(func() {
 		s.inst = s.init()
+		s.init = nil
 	})
 	return s.inst
 }
