@@ -113,7 +113,7 @@ func (d *LruDriver) Del(k string) error {
 
 // Get the value of a key.
 func (d *LruDriver) Get(k string) ([]byte, error) {
-	v, b := d.data.GetExists(k)
+	v, b := d.data.Get(k)
 	if b {
 		return v, nil
 	}

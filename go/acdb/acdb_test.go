@@ -1,6 +1,8 @@
 package acdb
 
 import (
+	"errors"
+	"os"
 	"testing"
 )
 
@@ -17,5 +19,19 @@ func TestClient(t *testing.T) {
 		if err != nil || s != "Hello World!" {
 			t.FailNow()
 		}
+	}
+}
+
+func TestLruDriverGet(t *testing.T) {
+	driver := NewLruDriver(2)
+	if _, err := driver.Get("missing"); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("missing key: got %v, want os.ErrNotExist", err)
+	}
+	if err := driver.Set("nil", nil); err != nil {
+		t.Fatal(err)
+	}
+	value, err := driver.Get("nil")
+	if err != nil || value != nil {
+		t.Fatalf("stored nil: got %v, %v", value, err)
 	}
 }
